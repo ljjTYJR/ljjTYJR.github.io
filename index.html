@@ -179,11 +179,16 @@
 			body.nohf #progress, body.nohf .cube-face {
 				background: #ff9d0d;
 			}
+			body.embedded #info {
+				display: none;
+			}
 		</style>
 	</head>
 	<body>
 		<script>
 			if(location.host.includes('hf.space')) document.body.classList.add('nohf');
+			// Inside the PowerPoint add-in (or any iframe) hide the title and hint.
+			if(window.self !== window.top) document.body.classList.add('embedded');
 		</script>
 		<div id="info">
 			<h3 class="nohf">WebGL 3D Gaussian Splat Viewer</h3>
