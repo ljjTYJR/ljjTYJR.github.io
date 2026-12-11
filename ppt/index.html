@@ -7,17 +7,21 @@
 <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 13px/1.4 -apple-system, "Microsoft YaHei", sans-serif; }
-  body { display: flex; flex-direction: column; }
-  #bar { display: flex; gap: 6px; align-items: center; padding: 6px 42px 6px 8px; background: #f3f3f3; color: #222; }
+  /* The viewer fills the whole box. The bar stays hidden and slides in over
+     the top only while the mouse is at the top edge or a field in it has focus. */
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #hot { position: absolute; top: 0; left: 0; right: 0; height: 10px; z-index: 1; }
+  #bar { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; gap: 6px; align-items: center; padding: 6px 42px 6px 8px; background: #f3f3f3; color: #222; box-shadow: 0 1px 4px rgba(0,0,0,.4); transform: translateY(-100%); transition: transform .15s; }
+  #hot:hover + #bar, #bar:hover, #bar:focus-within { transform: none; }
   #bar input { flex: 1; min-width: 60px; padding: 4px 6px; border: 1px solid #aaa; border-radius: 4px; font: inherit; }
   #bar button { padding: 4px 8px; border: 1px solid #aaa; border-radius: 4px; background: #fff; font: inherit; white-space: nowrap; }
   #msg { white-space: nowrap; color: #555; }
   #msg:empty { display: none; }
-  iframe { flex: 1; width: 100%; border: 0; min-height: 0; }
-  body.show #bar { display: none; }
+  body.show #hot, body.show #bar { display: none; }
 </style>
 </head>
 <body>
+<div id="hot"></div>
 <div id="bar">
   <input id="url" aria-label="网页地址" spellcheck="false">
   <button id="load">载入</button>
