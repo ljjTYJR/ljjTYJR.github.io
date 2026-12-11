@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splat Viewer for PowerPoint</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 13px/1.4 -apple-system, "Microsoft YaHei", sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #bar { display: flex; gap: 6px; align-items: center; padding: 6px 42px 6px 8px; background: #f3f3f3; color: #222; }
+  #bar input { flex: 1; min-width: 60px; padding: 4px 6px; border: 1px solid #aaa; border-radius: 4px; font: inherit; }
+  #bar button { padding: 4px 8px; border: 1px solid #aaa; border-radius: 4px; background: #fff; font: inherit; white-space: nowrap; }
+  #msg { white-space: nowrap; color: #555; }
+  #msg:empty { display: none; }
+  iframe { flex: 1; width: 100%; border: 0; min-height: 0; }
+  body.show #bar { display: none; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <input id="url" aria-label="网页地址" spellcheck="false">
+  <button id="load">载入</button>
+  <button id="pin">固定当前视角</button>
+  <button id="unpin">取消固定</button>
+  <span id="msg" role="status"></span>
+</div>
+<iframe id="view" title="3DGS viewer" allow="fullscreen; xr-spatial-tracking; gamepad"></iframe>
+<script>
+// Change this line to use another page by default.
+const DEFAULT_URL = "https://ljjtyjr.github.io/";
+
+const $ = id => document.getElementById(id);
+let inOffice = false, msgTimer;
+
+// Inside PowerPoint each inserted copy keeps its own settings in the .pptx.
+// In a normal browser localStorage is used, so the page can be tested there.
+const store = {
+  get(k) {
+    if (inOffice) return Office.context.document.settings.get(k);
+    try { return localStorage.getItem(k); } catch { return null; }
+  },
+  save(values) {
+    if (inOffice) {
+      const s = Office.context.document.settings;
+      for (const k in values) s.set(k, values[k]);
+      s.saveAsync(r => say(r.status === "succeeded" ? "已保存" : "保存失败"));
+    } else {
+      try { for (const k in values) localStorage.setItem(k, values[k]); say("已保存"); } catch { say("保存失败"); }
+    }
+  }
+};
+
+function say(t) {
+  $("msg").textContent = t;
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => $("msg").textContent = "", 3000);
+}
+
+function open(url, hash) {
+  $("url").value = url;
+  // Go through about:blank so that a change of hash alone also reloads the viewer.
+  $("view").onload = () => { $("view").onload = null; $("view").src = url.split("#")[0] + (hash || ""); };
+  $("view").src = "about:blank";
+}
+
+$("load").onclick = () => {
+  let u;
+  try { u = new URL($("url").value.trim()); } catch { return say("网址格式不对"); }
+  if (u.protocol !== "https:" && u.hostname !== "localhost") return say("只支持 https 网址");
+  const hash = u.hash; u.hash = "";
+  store.save({ url: u.href, hash });
+  open(u.href, hash);
+};
+
+// The viewer writes its camera matrix to location.hash when "v" is pressed.
+$("pin").onclick = () => {
+  try {
+    const w = $("view").contentWindow;
+    for (const type of ["keydown", "keyup"])
+      w.dispatchEvent(new w.KeyboardEvent(type, { code: "KeyV", key: "v", bubbles: true }));
+    const hash = w.location.hash;
+    if (!hash) return say("没有读到视角");
+    store.save({ hash });
+  } catch { say("只能固定本站网页的视角"); }
+};
+
+$("unpin").onclick = () => { store.save({ hash: "" }); open($("url").value, ""); };
+
+function start() {
+  open(store.get("url") || DEFAULT_URL, store.get("hash") || "");
+}
+
+function setView(v) { document.body.classList.toggle("show", v === "read"); }
+
+if (window.Office && Office.onReady) {
+  Office.onReady(info => {
+    inOffice = !!(info && info.host);
+    if (inOffice) {
+      const d = Office.context.document;
+      d.getActiveViewAsync(r => { if (r.status === "succeeded") setView(r.value); });
+      d.addHandlerAsync(Office.EventType.ActiveViewChanged, e => setView(e.activeView));
+    }
+    start();
+  });
+} else start();
+</script>
+</body>
+</html>
