@@ -61,10 +61,21 @@ function say(t) {
   msgTimer = setTimeout(() => $("msg").textContent = "", 3000);
 }
 
+// PowerPoint's web view caches pages hard, so pages of this site get a
+// throwaway query string and always load in their latest version.
+function fresh(url) {
+  try {
+    const u = new URL(url);
+    if (u.origin !== location.origin) return url;
+    u.searchParams.set("_", Date.now());
+    return u.href;
+  } catch { return url; }
+}
+
 function open(url, hash) {
   $("url").value = url;
   // Go through about:blank so that a change of hash alone also reloads the viewer.
-  $("view").onload = () => { $("view").onload = null; $("view").src = url.split("#")[0] + (hash || ""); };
+  $("view").onload = () => { $("view").onload = null; $("view").src = fresh(url.split("#")[0]) + (hash || ""); };
   $("view").src = "about:blank";
 }
 
